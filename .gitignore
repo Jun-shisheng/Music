@@ -1,0 +1,14 @@
+# 本地配置与密钥
+.env
+
+# 运行时数据
+navidrome-data/
+lxserver/
+music/
+caddy-data/
+caddy-config/
+backups/
+
+# 系统杂物
+.DS_Store
+Thumbs.db

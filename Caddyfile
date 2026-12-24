@@ -1,0 +1,12 @@
+# 由 docker-compose 的 edge profile 挂载到 caddy 容器
+# 两个域名自动申请 HTTPS 证书，反代到内网服务
+
+{$MUSIC_HOST} {
+	encode zstd gzip
+	reverse_proxy navidrome:4533
+}
+
+{$PICK_HOST} {
+	encode zstd gzip
+	reverse_proxy lxserver:9527
+}

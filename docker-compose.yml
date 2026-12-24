@@ -1,0 +1,62 @@
+name: personal-music
+
+# 个人版 Spotify 栈
+#   navidrome  听歌后端（扫描 music/，提供 Subsonic API）
+#   lxserver   点歌台 / 下载入库（搜索结果写入 music/）
+#   caddy      可选：域名 + 自动 HTTPS（--profile edge 时启用）
+#
+# 使用前：cp .env.example .env 并填写密码；bash scripts/init.sh 初始化目录。
+
+services:
+  navidrome:
+    image: deluan/navidrome:latest
+    container_name: navidrome
+    user: "1000:1000"
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDR:-0.0.0.0}:4533:4533"
+    environment:
+      ND_SCANSCHEDULE: ${ND_SCANSCHEDULE:-5m}
+      ND_LOGLEVEL: ${ND_LOGLEVEL:-info}
+      ND_SESSIONTIMEOUT: 24h
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - ./navidrome-data:/data
+      - ./music:/music:ro
+
+  lxserver:
+    image: xcq0607/lxserver:latest
+    container_name: lxserver
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDR:-0.0.0.0}:9527:9527"
+    environment:
+      NODE_ENV: production
+      TZ: ${TZ:-Asia/Shanghai}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?请在 .env 中设置 ADMIN_PASSWORD}
+      ENABLE_WEBPLAYER_AUTH: "true"
+      WEBPLAYER_PASSWORD: ${WEBPLAYER_PASSWORD:?请在 .env 中设置 WEBPLAYER_PASSWORD}
+      LX_USER_me: ${LX_USER_PASSWORD:?请在 .env 中设置 LX_USER_PASSWORD}
+    volumes:
+      - ./lxserver/data:/server/data
+      - ./lxserver/cache:/server/cache
+      - ./music:/server/music
+
+  caddy:
+    image: caddy:2
+    container_name: caddy
+    restart: unless-stopped
+    profiles: ["edge"]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      MUSIC_HOST: ${MUSIC_HOST:?启用 edge 时请在 .env 中设置 MUSIC_HOST}
+      PICK_HOST: ${PICK_HOST:?启用 edge 时请在 .env 中设置 PICK_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy-data:/data
+      - ./caddy-config:/config
+    depends_on:
+      - navidrome
+      - lxserver
